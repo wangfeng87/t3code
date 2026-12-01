@@ -122,6 +122,7 @@ import {
 import {
   renderCodexInlineDirectivesAsMarkdown,
   splitCodexArtifactTemplateMarkdown,
+  stripUnresolvedCodexWebCitations,
 } from "@t3tools/shared/codexMarkdownDirectives";
 import { CHAT_LIST_ANCHOR_OFFSET, resolveChatListAnchoredEndSpace } from "@t3tools/shared/chatList";
 import { imageMimeType } from "@t3tools/shared/image";
@@ -2180,7 +2181,7 @@ function renderFeedEntry(
       <View className="mb-1 px-1">
         <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
           <AssistantMarkdownContent
-            markdown={entry.text}
+            markdown={stripUnresolvedCodexWebCitations(entry.text)}
             environmentId={props.environmentId}
             markdownStyles={markdownStyles.assistant}
             linkHandlers={props.markdownLinkHandlers}
@@ -2338,7 +2339,9 @@ function renderFeedEntry(
     const { message } = entry;
     const isUser = message.role === "user";
     const presentation = resolveUserMessagePresentation(message);
-    const renderedText = presentation.text;
+    const renderedText = isUser
+      ? presentation.text
+      : stripUnresolvedCodexWebCitations(presentation.text);
     const styles = isUser ? markdownStyles.user : markdownStyles.assistant;
     const attachments = message.attachments ?? [];
     const hasReviewCommentContext = presentation.text.includes("<review_comment");

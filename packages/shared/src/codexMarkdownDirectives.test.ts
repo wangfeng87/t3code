@@ -8,6 +8,7 @@ import {
   renderCodexDirectivesForCopy,
   renderCodexInlineDirectivesAsMarkdown,
   splitCodexArtifactTemplateMarkdown,
+  stripUnresolvedCodexWebCitations,
 } from "./codexMarkdownDirectives.ts";
 import { parseMarkdownFileLink } from "./markdownLinks.ts";
 
@@ -232,4 +233,29 @@ describe("directive copy adapter", () => {
       "Created [report.xlsx](<outputs/report.xlsx>).\n\nHello World (Document template)\n\n- Prepare print version",
     );
   });
+});
+
+it("strips unresolved web citations from prose while preserving literal code and links", () => {
+  const citation = "\uE200cite\uE202turn976876view0\uE202turn481252search5\uE201";
+  const inlineCode = `\`${citation}\``;
+  const fencedCode = ["~~~text", citation, "~~~"].join("\n");
+  const indentedCode = `    ${citation}`;
+  const original = [
+    `\uFEFF正文。${citation}接下来看[正常链接](https://example.com)。`,
+    `- **另一段。${citation}** ${inlineCode} \uE200`,
+    "",
+    fencedCode,
+    "",
+    indentedCode,
+  ].join("\n");
+  expect(stripUnresolvedCodexWebCitations(original)).toBe(
+    [
+      "\uFEFF正文。接下来看[正常链接](https://example.com)。",
+      `- **另一段。** ${inlineCode} \uE200`,
+      "",
+      fencedCode,
+      "",
+      indentedCode,
+    ].join("\n"),
+  );
 });

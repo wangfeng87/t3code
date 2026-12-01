@@ -56,11 +56,16 @@ describe("resolveTimelineMinimapHitStrip", () => {
 });
 
 describe("resolveAssistantMessageCopyState", () => {
-  it("copies the rendered representation of Codex directives", () => {
+  it("copies rendered Codex directives and omits unresolved search citations in prose", () => {
+    const searchCitation = "\uE200cite\uE202turn976876view0\uE202turn481252search5\uE201";
+    const literal = `原样保留 \`${searchCitation}\` 和 [链接](https://example.com)。`;
     expect(
       resolveAssistantMessageCopyState({
         showCopyButton: true,
         text: [
+          `搜索结果。${searchCitation}`,
+          literal,
+          "",
           'Created :codex-file-citation{path="outputs/report.xlsx" purpose="output"}.',
           "",
           '::artifact-template{skill_name="artifact-template-hello-world" skill_directory="/Users/test/.codex/skills/artifact-template-hello-world" display_name="Hello World" artifact_kind="document"}',
@@ -68,7 +73,7 @@ describe("resolveAssistantMessageCopyState", () => {
         streaming: false,
       }),
     ).toEqual({
-      text: "Created [report.xlsx](<outputs/report.xlsx>).\n\nHello World (Document template)",
+      text: `搜索结果。\n${literal}\n\nCreated [report.xlsx](<outputs/report.xlsx>).\n\nHello World (Document template)`,
       visible: true,
     });
   });

@@ -5,7 +5,10 @@ import {
   formatProviderSkillDisplayName,
   type InlineSkill,
 } from "./inlineSkills.ts";
-import { renderCodexInlineDirectivesAsMarkdown } from "./codexMarkdownDirectives.ts";
+import {
+  renderCodexInlineDirectivesAsMarkdown,
+  stripUnresolvedCodexWebCitations,
+} from "./codexMarkdownDirectives.ts";
 import {
   artifactTemplateFromHastProperties,
   codexArtifactTemplatePresentationLabel,
@@ -232,8 +235,8 @@ export function searchableMessageSegments(
     return markdownThreadFindText(text, { userMessage: true, cwd, skills, theme });
   }
   if (message.role !== "assistant") return null;
-  const text =
-    !message.streaming && message.text.trim().length === 0 ? "(empty response)" : message.text;
+  const rendered = stripUnresolvedCodexWebCitations(message.text);
+  const text = !message.streaming && rendered.trim().length === 0 ? "(empty response)" : rendered;
   return markdownThreadFindText(text, {
     cwd,
     skills,

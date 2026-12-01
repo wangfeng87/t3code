@@ -22,6 +22,7 @@ const UNDERSCORE = 95;
 const CODEX_FILE_CITATION_NAME = "codex-file-citation";
 const CODEX_FOLLOW_UP_NAME = "codex-followup";
 const CODEX_ARTIFACT_TEMPLATE_NAME = "artifact-template";
+const CODEX_WEB_CITATION = /\uE200cite(?:\uE202turn\d+[a-z]+\d+)+\uE201/g;
 
 interface MarkdownPosition {
   readonly start: { readonly offset?: number };
@@ -277,6 +278,35 @@ function attachCodexDirectives(this: Processor) {
 export const remarkCodexDirectives = attachCodexDirectives;
 
 const directiveParser = unified().use(remarkParse).use(remarkCodexDirectives).freeze();
+
+/** The provider can supply these search citation IDs without the URLs they refer to. */
+export function stripUnresolvedCodexWebCitations(markdown: string): string {
+  if (!markdown.includes("\uE200cite\uE202")) return markdown;
+
+  const shift = bomLength(markdown);
+  const parts: string[] = [];
+  let cursor = 0;
+  const visit = (node: MarkdownAstNode) => {
+    if (node.type === "text") {
+      const start = node.position?.start.offset;
+      const end = node.position?.end.offset;
+      if (start === undefined || end === undefined) return;
+      const textStart = start + shift;
+      const text = markdown.slice(textStart, end + shift);
+      for (const match of text.matchAll(CODEX_WEB_CITATION)) {
+        const offset = textStart + match.index;
+        parts.push(markdown.slice(cursor, offset));
+        cursor = offset + match[0].length;
+      }
+      return;
+    }
+    for (const child of node.children ?? []) visit(child);
+  };
+  visit(directiveParser.parse(markdown) as MarkdownAstNode);
+  if (parts.length === 0) return markdown;
+  parts.push(markdown.slice(cursor));
+  return parts.join("");
+}
 
 function parseCodexMarkdown(markdown: string): MarkdownAstNode {
   return directiveParser.runSync(directiveParser.parse(markdown), {
